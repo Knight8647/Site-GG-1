@@ -1,8 +1,6 @@
-if (!localStorage.getItem("convidado")) {
-  window.location.href = "/";
-}
 import "../js/carrinho-core.js";
-let cartItems = obterCarrinho();
+
+let cartItems = [];
 cartItems = cartItems.map(item => ({
   ...item,
   selected: item.selected !== false
@@ -182,6 +180,30 @@ if (summaryBtn) summaryBtn.addEventListener("click", finalizarCompra);
 // ===============================
 // INIT
 // ===============================
-renderCart();
 
+function inicializarCarrinho() {
+  // Mostra imediatamente os itens salvos no navegador
+  cartItems = obterCarrinho().map(item => ({
+    ...item,
+    selected: item.selected !== false
+  }));
+
+  renderCart();
+
+  // Sincroniza com o Supabase em segundo plano
+  window.sincronizarCarrinho()
+    .then(() => {
+      cartItems = obterCarrinho().map(item => ({
+        ...item,
+        selected: item.selected !== false
+      }));
+
+      renderCart();
+    })
+    .catch(error => {
+      console.error("Erro ao sincronizar carrinho:", error);
+    });
+}
+
+inicializarCarrinho();
 

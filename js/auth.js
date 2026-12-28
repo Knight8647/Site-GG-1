@@ -1,227 +1,582 @@
+
 import { supabase } from "./supabase.js";
 
+// =====================================
+// ESTADO DA AUTENTICAÇÃO
+// =====================================
+
+let sessaoAtual = null;
+
 function obterConvidado() {
-  return JSON.parse(localStorage.getItem("convidado"));
+    try {
+        return JSON.parse(localStorage.getItem("convidado")) || null;
+    } catch {
+        return null;
+    }
 }
 
-async function salvarConvidado() {
-  const nomeInput = document.getElementById("nomeConvidado");
-  const telInput = document.getElementById("telefoneConvidado");
-  const emailInput = document.getElementById("emailConvidado");
+function salvarCacheUsuario(user) {
+    if (!user) {
+        localStorage.removeItem("convidado");
+        return;
+    }
 
-  const erroNome = document.getElementById("erroNome");
-  const erroTel = document.getElementById("erroTelefone");
-  const erroEmail = document.getElementById("erroEmail");
+    const convidado = {
+        id: user.id,
+        nome: user.user_metadata?.nome || "Convidado",
+        telefone: user.user_metadata?.telefone || "",
+        email: user.email
+    };
 
-  [nomeInput, telInput, emailInput].forEach(i => i.classList.remove("invalido"));
-  [erroNome, erroTel, erroEmail].forEach(e => e.textContent = "");
-
-  const nome = nomeInput.value.trim();
-  const telefone = telInput.value.replace(/\D/g, "");
-  const email = emailInput.value.trim() || null;
-
-  if (!nome) {
-    erroNome.textContent = "Informe seu nome.";
-    nomeInput.focus();
-    return;
-  }
-
-  if (telefone.length < 10) {
-    erroTel.textContent = "Informe um telefone válido.";
-    telInput.focus();
-    return;
-  }
-
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    erroEmail.textContent = "Email inválido.";
-    emailInput.focus();
-    return;
-  }
-
-  // 🔑 UPSERT no Supabase (telefone identifica o usuário)
-  const { data, error } = await supabase
-    .from("users")
-    .upsert(
-      { nome, telefone, email },
-      { onConflict: "telefone" }
-    )
-    .select()
-    .single();
-
-  if (error) {
-    console.error(error);
-    alert("Erro ao salvar usuário. Tente novamente.");
-    return;
-  }
-
-  // salva cache local (continua compatível)
-  localStorage.setItem("convidado", JSON.stringify({
-    id: data.id,
-    nome: data.nome,
-    telefone: data.telefone,
-    email: data.email
-  }));
-
-  fecharModalLogin();
-  atualizarAreaLogin();
+    localStorage.setItem("convidado", JSON.stringify(convidado));
 }
 
-["nomeConvidado", "telefoneConvidado", "emailConvidado"].forEach(id => {
-  const input = document.getElementById(id);
-  if (!input) return;
-
-  input.addEventListener("input", () => {
-    input.classList.remove("invalido");
-    const erro = document.getElementById(
-      "erro" + id.replace("Convidado", "")
-    );
-    if (erro) erro.textContent = "";
-  });
-});
-
-const telInput = document.getElementById("telefoneConvidado");
-
-if (telInput) {
-  telInput.addEventListener("input", () => {
-    telInput.value = telInput.value.replace(/\D/g, "");
-  });
+function usuarioLogado() {
+    return !!sessaoAtual?.user;
 }
 
+window.usuarioLogado = usuarioLogado;
+window.obterConvidado = obterConvidado;
+
+// =====================================
+// CONTROLE DAS TELAS DO MODAL
+// =====================================
+
+function mostrarTela(tela) {
+    const telas = [
+        "loginView",
+        "cadastroView",
+        "recuperacaoView",
+        "confirmacaoView",
+         "novaSenhaView"
+
+    ];
+
+    telas.forEach(id => {
+        const elemento = document.getElementById(id);
+
+        if (elemento) {
+            elemento.hidden = id !== tela;
+        }
+    });
+
+    limparErros();
+}
+
+function mostrarLogin() {
+    mostrarTela("loginView");
+}
+
+function mostrarCadastro() {
+    mostrarTela("cadastroView");
+}
+
+function mostrarRecuperacao() {
+    mostrarTela("recuperacaoView");
+}
+
+function limparErros() {
+    [
+        "erroLogin",
+        "erroCadastro",
+        "erroRecuperacao",
+        "erroNovaSenha"
+    ].forEach(id => {
+        const elemento = document.getElementById(id);
+
+        if (elemento) {
+            elemento.textContent = "";
+        }
+    });
+}
+
+function mostrarErro(id, mensagem) {
+    const elemento = document.getElementById(id);
+
+    if (elemento) {
+        elemento.textContent = mensagem;
+    }
+}
+
+// =====================================
+// ABRIR E FECHAR MODAL
+// =====================================
 
 function abrirModalLogin() {
-  document.getElementById("loginModal").classList.add("active");
+    mostrarLogin();
+
+    document
+        .getElementById("loginModal")
+        ?.classList.add("active");
 }
 
 function fecharModalLogin() {
-  document.getElementById("loginModal").classList.remove("active");
+    document
+        .getElementById("loginModal")
+        ?.classList.remove("active");
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-  atualizarAreaLogin();
-});
+// =====================================
+// CADASTRO
+// =====================================
 
+async function criarConta() {
+    const nome = document
+        .getElementById("nomeConvidado")
+        .value.trim();
+
+    const email = document
+        .getElementById("emailConvidado")
+        .value.trim();
+
+    const telefone = document
+        .getElementById("telefoneConvidado")
+        .value.replace(/\D/g, "");
+
+    const senha = document
+        .getElementById("senhaCadastro")
+        .value;
+
+    const confirmarSenha = document
+        .getElementById("confirmarSenha")
+        .value;
+
+    limparErros();
+
+    if (!nome) {
+        mostrarErro("erroCadastro", "Informe seu nome completo.");
+        return;
+    }
+
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        mostrarErro("erroCadastro", "Informe um e-mail válido.");
+        return;
+    }
+
+    if (telefone && telefone.length < 10) {
+        mostrarErro("erroCadastro", "Informe um telefone válido.");
+        return;
+    }
+
+    if (senha.length < 8) {
+        mostrarErro("erroCadastro", "A senha deve ter pelo menos 8 caracteres.");
+        return;
+    }
+
+    if (senha !== confirmarSenha) {
+        mostrarErro("erroCadastro", "As senhas não coincidem.");
+        return;
+    }
+
+    const botao = document.querySelector(
+        "#cadastroView button.btn"
+    );
+
+    if (botao) botao.disabled = true;
+
+    try {
+        const { data, error } = await supabase.auth.signUp({
+            email,
+            password: senha,
+            options: {
+                data: {
+                    nome,
+                    telefone
+                },
+                emailRedirectTo: window.location.origin + "/"
+            }
+        });
+
+        if (error) throw error;
+
+        if (data.session) {
+            sessaoAtual = data.session;
+            salvarCacheUsuario(data.user);
+            atualizarAreaLogin();
+            fecharModalLogin();
+
+            alert("Conta criada com sucesso!");
+        } else {
+            document.getElementById("emailConfirmacao").textContent = email;
+            mostrarTela("confirmacaoView");
+        }
+
+    } catch (error) {
+        console.error("Erro no cadastro:", error);
+
+        mostrarErro(
+            "erroCadastro",
+            error.message || "Não foi possível criar sua conta."
+        );
+
+    } finally {
+        if (botao) botao.disabled = false;
+    }
+}
+
+// =====================================
+// LOGIN
+// =====================================
+
+async function entrarUsuario() {
+    const email = document
+        .getElementById("loginEmail")
+        .value.trim();
+
+    const senha = document
+        .getElementById("loginSenha")
+        .value;
+
+    limparErros();
+
+    if (!email || !senha) {
+        mostrarErro("erroLogin", "Preencha o e-mail e a senha.");
+        return;
+    }
+
+    const botao = document.querySelector(
+        "#loginView button.btn"
+    );
+
+    if (botao) botao.disabled = true;
+
+    try {
+        const { data, error } = await supabase.auth.signInWithPassword({
+            email,
+            password: senha
+        });
+
+        if (error) throw error;
+
+        sessaoAtual = data.session;
+
+        salvarCacheUsuario(data.user);
+        atualizarAreaLogin();
+        fecharModalLogin();
+
+    } catch (error) {
+        console.error("Erro no login:", error);
+
+        mostrarErro(
+            "erroLogin",
+            "E-mail ou senha incorretos. Verifique seus dados."
+        );
+
+    } finally {
+        if (botao) botao.disabled = false;
+    }
+}
+
+// =====================================
+// RECUPERAÇÃO DE SENHA
+// =====================================
+
+async function recuperarSenha() {
+    const email = document
+        .getElementById("recuperacaoEmail")
+        .value.trim();
+
+    limparErros();
+
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        mostrarErro("erroRecuperacao", "Informe um e-mail válido.");
+        return;
+    }
+
+    try {
+        const { error } = await supabase.auth.resetPasswordForEmail(
+            email,
+            {
+                redirectTo: window.location.origin + "/"
+            }
+        );
+
+        if (error) throw error;
+
+        alert("Se o e-mail estiver cadastrado, você receberá um link para redefinir sua senha.");
+
+        mostrarLogin();
+
+    } catch (error) {
+        console.error("Erro na recuperação:", error);
+
+        mostrarErro(
+            "erroRecuperacao",
+            error.message || "Não foi possível enviar o e-mail."
+        );
+    }
+}
+
+async function salvarNovaSenha() {
+    const senha = document
+        .getElementById("novaSenha")
+        .value;
+
+    const confirmarSenha = document
+        .getElementById("confirmarNovaSenha")
+        .value;
+
+    limparErros();
+
+    if (senha.length < 8) {
+        mostrarErro(
+            "erroNovaSenha",
+            "A senha deve ter pelo menos 8 caracteres."
+        );
+        return;
+    }
+
+    if (senha !== confirmarSenha) {
+        mostrarErro(
+            "erroNovaSenha",
+            "As senhas não coincidem."
+        );
+        return;
+    }
+
+    try {
+        const { error } = await supabase.auth.updateUser({
+            password: senha
+        });
+
+        if (error) throw error;
+
+        alert("Senha alterada com sucesso!");
+
+        document.getElementById("novaSenha").value = "";
+        document.getElementById("confirmarNovaSenha").value = "";
+
+        atualizarAreaLogin();
+        fecharModalLogin();
+
+    } catch (error) {
+        console.error("Erro ao alterar senha:", error);
+
+        mostrarErro(
+            "erroNovaSenha",
+            error.message || "Não foi possível alterar sua senha."
+        );
+    }
+}
+
+// =====================================
+// REENVIAR CONFIRMAÇÃO
+// =====================================
+
+async function reenviarConfirmacao() {
+    const email = document
+        .getElementById("emailConfirmacao")
+        .textContent.trim();
+
+    if (!email) return;
+
+    try {
+        const { error } = await supabase.auth.resend({
+            type: "signup",
+            email
+        });
+
+        if (error) throw error;
+
+        alert("E-mail de confirmação reenviado!");
+
+    } catch (error) {
+        console.error("Erro ao reenviar:", error);
+        alert(error.message || "Não foi possível reenviar o e-mail.");
+    }
+}
+
+// =====================================
+// ÁREA DO USUÁRIO
+// =====================================
+
+function atualizarAreaLogin() {
+    const area = document.getElementById("loginArea");
+
+    if (!area) return;
+
+    const convidado = obterConvidado();
+
+    if (!usuarioLogado() || !convidado) {
+        area.innerHTML = `
+            <button class="btn btn-login"
+                onclick="abrirModalLogin()">
+                Fazer login
+            </button>
+        `;
+
+        return;
+    }
+
+    const nomeSeguro = convidado.nome.replace(/[&<>"']/g, caractere => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[caractere]);
+
+    area.innerHTML = `
+        <div class="usuario-menu">
+            <button class="btn btn-login"
+                onclick="toggleMenuUsuario()">
+                Olá, ${nomeSeguro}
+            </button>
+
+            <div class="dropdown-usuario" id="dropdownUsuario">
+                <button onclick="logoutUsuario()">
+                    Sair
+                </button>
+            </div>
+        </div>
+    `;
+}
+
+function toggleMenuUsuario() {
+    document
+        .getElementById("dropdownUsuario")
+        ?.classList.toggle("active");
+}
+
+// =====================================
+// LOGOUT
+// =====================================
+
+async function logoutUsuario() {
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+        console.error("Erro ao sair:", error);
+        alert("Não foi possível encerrar sua sessão.");
+        return;
+    }
+
+    sessaoAtual = null;
+    salvarCacheUsuario(null);
+
+    atualizarAreaLogin();
+    fecharModalLogin();
+}
+
+async function trocarUsuario() {
+    await logoutUsuario();
+    abrirModalLogin();
+}
+
+// =====================================
+// ACESSO AO CARRINHO
+// =====================================
+
+// O carrinho permanece público.
+// O login será exigido na finalização.
 
 function acessarCarrinho() {
-  const carrinho = obterCarrinho();
-
-  if (!usuarioLogado()) {
-    abrirModalLogin();
-    return;
-  }
-
-  if (carrinho.length === 0) {
-    alert("Seu carrinho está vazio.");
-    return;
-  }
-
-  window.location.href = "/cart.html";
+    window.location.href = "/cart.html";
 }
 
-function acaoProtegida(acao) {
-  if (!usuarioLogado()) {
-    abrirModalLogin();
-    return;
-  }
+// =====================================
+// AÇÕES QUE EXIGEM LOGIN
+// =====================================
 
-  acao();
+function acaoProtegida(acao) {
+    if (!usuarioLogado()) {
+        abrirModalLogin();
+        return;
+    }
+
+    acao();
 }
 
 function comprarNoSite(link, nomePresente) {
-  if (!usuarioLogado()) {
-    abrirModalLogin();
-    return;
-  }
-
-  const confirmar = confirm(
-    "Você será redirecionado para comprar no site. Deseja continuar?"
-  );
-
-  if (!confirmar) return;
-
-  // (futuro: marcar como comprado no site)
-  window.open(link, "_blank");
-}
-
-function atualizarAreaLogin() {
-  const area = document.getElementById("loginArea");
-  if (!area) return;
-
-  const convidado = obterConvidado();
-
-  if (!convidado) {
-    area.innerHTML = `
-      <button class="btn btn-login" onclick="abrirModalLogin()">
-        Fazer login
-      </button>
-    `;
-    return;
-  }
-
-  area.innerHTML = `
-    <div class="usuario-menu">
-      <button class="btn btn-login" onclick="toggleMenuUsuario()">
-        Olá, ${convidado.nome} 👋
-      </button>
-
-      <div class="dropdown-usuario" id="dropdownUsuario">
-        <button onclick="trocarUsuario()">Trocar usuário</button>
-        <button onclick="logoutUsuario()">Sair</button>
-      </div>
-    </div>
-  `;
-}
-function toggleMenuUsuario() {
-  const menu = document.getElementById("dropdownUsuario");
-  if (!menu) return;
-
-  menu.classList.toggle("active");
-}
-
-function trocarUsuario() {
-  localStorage.removeItem("convidado");
-  atualizarAreaLogin();
-  abrirModalLogin();
-}
-
-function logoutUsuario() {
-  localStorage.removeItem("convidado");
-  atualizarAreaLogin();
-}
-document.addEventListener("click", (e) => {
-  const menu = document.getElementById("dropdownUsuario");
-  const area = document.querySelector(".usuario-menu");
-
-  if (!menu || !area) return;
-
-  if (!area.contains(e.target)) {
-    menu.classList.remove("active");
-  }
-});
-
-
-
-const btnCarrinho = document.getElementById("btnCarrinho");
-
-if (btnCarrinho) {
-  btnCarrinho.addEventListener("click", () => {
     if (!usuarioLogado()) {
-      abrirModalLogin();
-      return;
+        abrirModalLogin();
+        return;
     }
 
-    window.location.href = "cart.html";
-  });
+    const confirmar = confirm(
+        "Você será redirecionado para comprar no site. Deseja continuar?"
+    );
+
+    if (!confirmar) return;
+
+    window.open(link, "_blank");
 }
-window.usuarioLogado = function () {
-  return !!localStorage.getItem("convidado");
-    return !!user;
-};
-// === EXPOR FUNÇÕES PARA O HTML ===
+
+// =====================================
+// INICIALIZAÇÃO DA SESSÃO
+// =====================================
+
+async function inicializarAutenticacao() {
+    const { data, error } = await supabase.auth.getSession();
+
+    if (error) {
+        console.error("Erro ao recuperar sessão:", error);
+    }
+
+    sessaoAtual = data?.session || null;
+
+    salvarCacheUsuario(sessaoAtual?.user || null);
+    atualizarAreaLogin();
+
+supabase.auth.onAuthStateChange((evento, session) => {
+    sessaoAtual = session;
+
+    salvarCacheUsuario(session?.user || null);
+    atualizarAreaLogin();
+
+    if (evento === "PASSWORD_RECOVERY") {
+        abrirModalLogin();
+        mostrarTela("novaSenhaView");
+    }
+});
+}
+
+// =====================================
+// EXPOR FUNÇÕES PARA O HTML
+// =====================================
+
 window.abrirModalLogin = abrirModalLogin;
 window.fecharModalLogin = fecharModalLogin;
-window.salvarConvidado = salvarConvidado;
-window.acessarCarrinho = acessarCarrinho;
-window.comprarNoSite = comprarNoSite;
+
+window.mostrarLogin = mostrarLogin;
+window.mostrarCadastro = mostrarCadastro;
+window.mostrarRecuperacao = mostrarRecuperacao;
+
+window.criarConta = criarConta;
+window.entrarUsuario = entrarUsuario;
+window.recuperarSenha = recuperarSenha;
+window.reenviarConfirmacao = reenviarConfirmacao;
+window.salvarNovaSenha = salvarNovaSenha;
+window.atualizarAreaLogin = atualizarAreaLogin;
 window.toggleMenuUsuario = toggleMenuUsuario;
 window.trocarUsuario = trocarUsuario;
 window.logoutUsuario = logoutUsuario;
+
+window.acessarCarrinho = acessarCarrinho;
+window.acaoProtegida = acaoProtegida;
+window.comprarNoSite = comprarNoSite;
+
+// =====================================
+// EVENTOS
+// =====================================
+
+document.addEventListener("DOMContentLoaded", () => {
+    inicializarAutenticacao();
+
+    const telefone = document.getElementById("telefoneConvidado");
+
+    if (telefone) {
+        telefone.addEventListener("input", () => {
+            telefone.value = telefone.value.replace(/\D/g, "");
+        });
+    }
+
+    document.addEventListener("click", (evento) => {
+        const menu = document.getElementById("dropdownUsuario");
+        const area = document.querySelector(".usuario-menu");
+
+        if (menu && area && !area.contains(evento.target)) {
+            menu.classList.remove("active");
+        }
+    });
+});

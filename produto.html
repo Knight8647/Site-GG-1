@@ -1,0 +1,172 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Presente | Guilherme & Gabriela</title>
+
+  <link rel="icon" href="assets/logonova1.ico" type="image/x-icon">
+
+  <!-- Fonte -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- CSS do produto -->
+  <link rel="stylesheet" href="css/produto.css">
+</head>
+
+<body>
+
+  <!-- CABEÇALHO -->
+  <header class="produto-header">
+
+    <a href="index.html" class="btn-voltar">
+      ← Voltar para a lista
+    </a>
+
+    <div class="produto-header-acoes">
+
+      <a href="cart.html" class="btn-carrinho">
+        Ver carrinho
+        <span id="badgeCarrinho">0</span>
+      </a>
+
+    </div>
+
+  </header>
+
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <main class="produto-container">
+
+    <!-- CAMINHO DE NAVEGAÇÃO -->
+    <nav class="produto-breadcrumb">
+      <a href="index.html">Lista de presentes</a>
+      <span> / </span>
+      <span id="produtoCategoria">Categoria</span>
+      <span> / </span>
+      <span id="produtoBreadcrumbNome">Produto</span>
+    </nav>
+
+
+    <!-- INFORMAÇÕES DO PRODUTO -->
+    <section class="produto-detalhes">
+
+      <!-- FOTO PRINCIPAL -->
+      <div class="produto-imagem-container">
+
+        <img
+          id="produtoImagem"
+          src=""
+          alt="Foto do presente"
+          class="produto-imagem"
+        >
+
+      </div>
+
+
+      <!-- INFORMAÇÕES -->
+      <div class="produto-informacoes">
+
+        <span class="produto-identificacao">
+          NOSSA LISTA DE CASAMENTO
+        </span>
+
+        <h1 id="produtoNome">
+          Carregando produto...
+        </h1>
+
+        <p class="produto-descricao">
+          Um presente especial para fazer parte da nossa nova vida juntos.
+        </p>
+
+        <div class="produto-preco-container">
+
+          <span class="produto-preco-label">
+            Valor do presente
+          </span>
+
+          <strong id="produtoPreco" class="produto-preco">
+            R$ 0,00
+          </strong>
+
+        </div>
+
+
+        <!-- BOTÃO DE ADICIONAR -->
+        <button
+          id="btnAdicionarCarrinho"
+          class="btn-adicionar-carrinho"
+          type="button"
+        >
+          Adicionar ao carrinho
+        </button>
+
+        <p class="produto-aviso">
+          Ao adicionar, o presente ficará disponível no seu carrinho
+          para finalizar sua contribuição via Pix.
+        </p>
+
+      </div>
+
+    </section>
+
+
+    <!-- PRODUTOS DA MESMA CATEGORIA -->
+    <section class="produtos-relacionados">
+
+      <div class="relacionados-cabecalho">
+
+        <div>
+          <span class="relacionados-subtitulo">
+            CONTINUE EXPLORANDO
+          </span>
+
+          <h2>Mais presentes desta categoria</h2>
+        </div>
+
+        <a href="index.html" class="link-ver-todos">
+          Ver todos
+        </a>
+
+      </div>
+
+
+      <!-- JAVASCRIPT INSERE OS PRODUTOS AQUI -->
+      <div id="produtosRelacionados" class="relacionados-lista">
+
+      </div>
+
+    </section>
+
+  </main>
+
+
+  <!-- RODAPÉ -->
+  <footer class="produto-footer">
+
+    <p>
+      Guilherme & Gabriela
+    </p>
+
+    <span>
+      Obrigado por fazer parte da nossa história.
+    </span>
+
+  </footer>
+
+
+  <!-- SCRIPTS -->
+  <script src="js/data.js"></script>
+
+  <script type="module" src="js/carrinho-core.js"></script>
+
+  <script src="js/produto.js"></script>
+
+</body>
+
+</html>

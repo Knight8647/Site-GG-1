@@ -509,3 +509,4 @@ allowSitePurchase: true,
     allowSitePurchase: false
   }
   ];
+window.gifts = gifts;

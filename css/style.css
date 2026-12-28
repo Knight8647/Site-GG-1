@@ -1149,120 +1149,7 @@ button[disabled] {
     margin-bottom: 32px;
   }
 }
-/* ===============================
-   MODAL PRESENTE
-   =============================== */
 
-.modal-presente {
-  position: fixed;
-  inset: 0;
-  background: rgba(15,23,42,0.7);
-  display: none;
-  align-items: center;
-  justify-content: center;
-  z-index: 9999;
-}
-
-.modal-presente.active {
-  display: flex;
-}
-
-.modal-presente-box {
-  background: #fff;
-  width: 92%;
-  max-width: 760px;
-  border-radius: 20px;
-  padding: 20px;
-  position: relative;
-}
-
- .modal-close {
-    position: absolute;
-    top: 12px;
-    right: 16px;
-    left: auto;
-
-    width: auto;
-    margin: 0;
-    padding: 4px;
-
-    border: none;
-    background: transparent;
-    font-size: 28px;
-    line-height: 1;
-    color: #555;
-    cursor: pointer;
-    z-index: 10;
-}
-
-.modal-presente-box > .modal-close:hover {
-    color: #000;
-}
-
-
-.modal-presente-content {
-  display: flex;
-  gap: 24px;
-}
-
-/* imagem */
-.modal-presente-img img {
-  width: 280px;
-  border-radius: 16px;
-  object-fit: contain;
-}
-
-/* info */
-.modal-presente-info {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.modal-preco {
-  font-size: 18px;
-  font-weight: 600;
-}
-
-/* MOBILE */
-@media (max-width: 480px) {
-  .modal-presente-box {
-    padding: 16px;
-  }
-
-  .modal-presente-content {
-    flex-direction: column;
-  }
-
-  .modal-presente-img img {
-    width: 100%;
-    max-height: 260px;
-  }
-
-  .modal-presente-info h3 {
-    font-size: 16px;
-  }
-}
-@media (max-width: 480px) {
-  .btn-pix.mobile-fixed {
-    position: fixed;
-    bottom: 24px;
-    left: 50%;
-    transform: translateX(-50%);
-
-    width: calc(100% - 32px);
-    max-width: 420px;
-
-    z-index: 999;
-    box-shadow: 0 12px 30px rgba(37,99,235,0.45);
-  }
-
-  /* espaço pra não esconder conteúdo */
-  body {
-    padding-bottom: 90px;
-  }
-}
 
 @media (max-width: 480px) {
   .pix-page {
@@ -1278,14 +1165,6 @@ button[disabled] {
   .pix-resumo {
     order: 2;
     padding: 24px;
-  }
-}
-@media (min-width: 481px) {
-  .btn-pix.mobile-fixed {
-    position: static;
-    transform: none;
-    width: 100%;
-    box-shadow: none;
   }
 }
 @media (max-width: 480px) {
@@ -1340,29 +1219,7 @@ input.invalido {
   background: #fef2f2;
 }
 
-/* X no canto superior direito do modal de presente */
-.modal-presente-box > .modal-close {
-    position: absolute;
-    top: 12px;
-    right: 16px;
-    left: auto;
 
-    width: auto;
-    margin: 0;
-    padding: 4px;
-
-    border: none;
-    background: transparent;
-    font-size: 28px;
-    line-height: 1;
-    color: #555;
-    cursor: pointer;
-    z-index: 10;
-}
-
-.modal-presente-box > .modal-close:hover {
-    color: #000;
-}
 
 /* X no canto superior direito do modal de login */
 .modal-login .modal-box {
@@ -1390,4 +1247,171 @@ input.invalido {
 
 .modal-login .modal-close:hover {
     color: #000;
+}
+
+/* =====================================
+   NOVO MODAL DE AUTENTICAÇÃO
+   ===================================== */
+
+/* Área externa */
+.modal-login {
+    padding: 20px;
+    overflow-y: auto;
+}
+
+/* Caixa principal */
+.modal-login .modal-box {
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 36px 30px;
+    border-radius: 20px;
+    background: #ffffff;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+}
+
+/* Respeita as telas ocultas */
+.modal-login [hidden] {
+    display: none !important;
+}
+
+/* Títulos */
+.modal-login .modal-box h2 {
+    color: #0f172a;
+    font-size: 26px;
+    margin: 0 0 10px;
+}
+
+/* Textos */
+.modal-login .modal-box p {
+    color: #64748b;
+    line-height: 1.5;
+}
+
+/* Campos */
+.modal-login .login-box {
+    margin: 22px 0 12px;
+    text-align: left;
+}
+
+.modal-login .login-box label {
+    display: block;
+    margin-bottom: 6px;
+    color: #334155;
+    font-size: 14px;
+    font-weight: 700;
+    opacity: 1;
+}
+
+.modal-login .login-box input {
+    width: 100%;
+    padding: 13px 14px;
+    margin-bottom: 16px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background: #f8fafc;
+    color: #0f172a;
+    font-size: 15px;
+    outline: none;
+    transition: border 0.2s, box-shadow 0.2s;
+}
+
+.modal-login .login-box input::placeholder {
+    color: #94a3b8;
+}
+
+.modal-login .login-box input:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+/* Botões principais */
+.modal-login .modal-box button.btn {
+    width: 100%;
+    padding: 13px;
+    margin-top: 10px;
+    border: none;
+    border-radius: 12px;
+    background: #0f172a;
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.2s;
+}
+
+.modal-login .modal-box button.btn:hover {
+    background: #244c5e;
+    transform: translateY(-1px);
+}
+
+/* Links */
+.modal-login .modal-box a {
+    color: #2563eb;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.modal-login .modal-box a:hover {
+    text-decoration: underline;
+}
+
+/* Botão fechar */
+.modal-login .modal-close {
+    width: auto;
+    padding: 5px;
+    background: transparent;
+    color: #64748b;
+    font-size: 26px;
+}
+
+.modal-login .modal-close:hover {
+    background: transparent;
+    color: #0f172a;
+}
+
+/* Mensagens de erro */
+.modal-login .erro {
+    min-height: 16px;
+    margin: 5px 0;
+    color: #dc2626;
+    font-size: 12px;
+}
+
+/* Confirmação de e-mail */
+.modal-login #emailConfirmacao {
+    display: block;
+    margin: 12px 0;
+    color: #0f172a;
+    font-weight: 700;
+    word-break: break-word;
+}
+
+/* =====================================
+   RESPONSIVIDADE
+   ===================================== */
+
+@media (max-width: 480px) {
+    .modal-login {
+        padding: 12px;
+        align-items: center;
+    }
+
+    .modal-login .modal-box {
+        max-width: 100%;
+        max-height: 92vh;
+        padding: 34px 22px 24px;
+        border-radius: 18px;
+    }
+
+    .modal-login .modal-box h2 {
+        font-size: 23px;
+    }
+
+    .modal-login .login-box input {
+        padding: 12px;
+        font-size: 16px;
+    }
 }

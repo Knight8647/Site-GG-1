@@ -325,3 +325,243 @@ body {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* ========================================
+   NOVO DESIGN - CARRINHO
+======================================== */
+
+body {
+  font-family: 'Nunito', sans-serif;
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.cart-page {
+  min-height: 100vh;
+  padding-bottom: 120px;
+}
+
+/* CABEÇALHO */
+
+.cart-header {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 40px 24px 20px;
+  text-align: left;
+}
+
+.cart-header h1 {
+  font-size: 30px;
+  font-weight: 800;
+  margin-bottom: 7px;
+  color: #0f172a;
+}
+
+.cart-header p {
+  font-size: 14px;
+  color: #64748b;
+}
+
+/* ORGANIZAÇÃO DESKTOP */
+
+@media (min-width: 900px) {
+
+  .cart-content {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px 24px 50px;
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-areas:
+      "lista selecao"
+      "lista resumo";
+
+    gap: 20px 28px;
+    align-items: start;
+  }
+
+  .cart-list {
+    grid-area: lista;
+  }
+
+  .select-all-card {
+    grid-area: selecao;
+    margin: 0;
+    border: 1px solid #edf0f3;
+    border-radius: 15px;
+    box-shadow: 0 5px 18px rgba(15, 23, 42, 0.04);
+  }
+
+  .cart-summary {
+    grid-area: resumo;
+    display: block;
+    position: sticky;
+    top: 25px;
+
+    background: #0f172a;
+    color: #ffffff;
+    border-radius: 18px;
+    padding: 25px;
+
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.10);
+  }
+
+  .cart-summary h3 {
+    font-size: 19px;
+    margin: 0 0 22px;
+  }
+
+  .cart-summary-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 14px;
+    margin-bottom: 22px;
+  }
+
+  .cart-summary-line strong {
+    font-size: 19px;
+  }
+}
+
+/* CARDS DOS PRESENTES */
+
+.cart-item {
+  display: grid;
+  grid-template-columns: 24px 88px minmax(0, 1fr) 36px;
+  gap: 16px;
+  align-items: center;
+
+  padding: 17px 20px;
+  margin-bottom: 12px;
+
+  background: #ffffff;
+  border: 1px solid #edf0f3;
+  border-radius: 16px;
+
+  box-shadow: 0 5px 18px rgba(15, 23, 42, 0.04);
+}
+
+.cart-item input[type="checkbox"] {
+  width: 19px;
+  height: 19px;
+  accent-color: #689eae;
+}
+
+.cart-item-img {
+  width: 84px;
+  height: 84px;
+  padding: 5px;
+  object-fit: contain;
+
+  background: #f8fafc;
+  border-radius: 12px;
+}
+
+.cart-item-info {
+  gap: 8px;
+  min-width: 0;
+}
+
+.cart-item-name {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #0f172a;
+}
+
+.cart-item-price {
+  font-size: 17px;
+  font-weight: 800;
+  color: #16a34a;
+}
+
+.cart-remove {
+  width: 35px;
+  height: 35px;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #94a3b8;
+  font-size: 16px;
+}
+
+/* BOTÃO PIX */
+
+.cart-btn-primary {
+  height: 48px;
+  border-radius: 11px;
+  background: #2563eb;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+/* MOBILE */
+
+@media (max-width: 899px) {
+
+  .cart-header {
+    padding: 25px 16px 15px;
+    text-align: left;
+  }
+
+  .cart-header h1 {
+    font-size: 25px;
+  }
+
+  .cart-content {
+    padding: 12px 14px 20px;
+  }
+
+  .cart-item {
+    grid-template-columns: 20px 65px minmax(0, 1fr) 30px;
+    gap: 10px;
+    padding: 12px 10px;
+    border-radius: 14px;
+    margin-bottom: 10px;
+  }
+
+  .cart-item-img {
+    width: 62px;
+    height: 62px;
+  }
+
+  .cart-item-name {
+    font-size: 12px;
+  }
+
+  .cart-item-price {
+    font-size: 14px;
+  }
+
+  .cart-remove {
+    width: 29px;
+    height: 29px;
+    font-size: 14px;
+  }
+
+  .cart-footer {
+    padding: 15px 18px;
+    padding-bottom: calc(15px + env(safe-area-inset-bottom));
+    gap: 10px;
+    box-shadow: 0 -5px 20px rgba(15, 23, 42, 0.07);
+  }
+
+  .cart-select-all {
+    font-size: 14px;
+  }
+
+  .cart-footer-total {
+    font-size: 16px;
+  }
+
+  .cart-btn-primary {
+    height: 48px;
+    font-size: 15px;
+  }
+}
+.cart-item input[type="checkbox"],
+.cart-select-all input[type="checkbox"],
+.select-all-content input[type="checkbox"] {
+  accent-color: #689eae;
+}
