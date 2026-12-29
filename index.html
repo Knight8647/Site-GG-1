@@ -200,7 +200,15 @@ document.addEventListener("DOMContentLoaded", () => {
         />
 
         <label for="telefoneConvidado">Telefone (opcional)</label>
-        <label>CPF</label>
+
+        <input
+          type="tel"
+          id="telefoneConvidado"
+          placeholder="DDD + número"
+          inputmode="numeric"
+          autocomplete="tel"
+        />
+              <label>CPF</label>
 <input
     type="text"
     id="cpfConvidado"
@@ -210,13 +218,6 @@ document.addEventListener("DOMContentLoaded", () => {
     autocomplete="off"
     required
 >
-        <input
-          type="tel"
-          id="telefoneConvidado"
-          placeholder="DDD + número"
-          inputmode="numeric"
-          autocomplete="tel"
-        />
 
         <label for="senhaCadastro">Senha</label>
         <input
