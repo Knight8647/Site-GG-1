@@ -203,13 +203,15 @@ function fecharModal() {
 async function finalizarPagamento() {
 
 const selecionados = itensSelecionados;
-  const convidado =
-    JSON.parse(localStorage.getItem("convidado"));
+  
+const { data: { user }, error: userError } =
+  await supabase.auth.getUser();
 
-  if (!convidado?.id) {
-    alert("Usuário não encontrado.");
-    return;
-  }
+if (userError || !user) {
+  alert("Usuário não autenticado. Faça login novamente.");
+  return;
+}
+
 
   if (!selecionados.length) {
     alert("Nenhum item selecionado.");
@@ -240,7 +242,7 @@ const selecionados = itensSelecionados;
     await supabase
       .from("pix_orders")
       .insert({
-        user_id: convidado.id,
+        user_id: user.id,        
         total,
         message: mensagem,
         status: "pending"
@@ -296,7 +298,7 @@ console.log(selecionados);
     await supabase
       .from("cart_items")
       .delete()
-      .eq("user_id", convidado.id)
+      .eq("user_id", user.id)
       .eq("gift_id", item.giftId);
 
   }
