@@ -1,6 +1,36 @@
 
 import { supabase } from "./supabase.js";
 
+function validarCPF(cpf) {
+    cpf = cpf.replace(/\D/g, "");
+
+    if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) {
+        return false;
+    }
+
+    let soma = 0;
+
+    for (let i = 0; i < 9; i++) {
+        soma += Number(cpf[i]) * (10 - i);
+    }
+
+    let digito = (soma * 10) % 11;
+    if (digito === 10) digito = 0;
+
+    if (digito !== Number(cpf[9])) return false;
+
+    soma = 0;
+
+    for (let i = 0; i < 10; i++) {
+        soma += Number(cpf[i]) * (11 - i);
+    }
+
+    digito = (soma * 10) % 11;
+    if (digito === 10) digito = 0;
+
+    return digito === Number(cpf[10]);
+}
+
 // =====================================
 // ESTADO DA AUTENTICAÇÃO
 // =====================================
@@ -132,6 +162,10 @@ async function criarConta() {
     const telefone = document
         .getElementById("telefoneConvidado")
         .value.replace(/\D/g, "");
+    
+    const cpf = document
+    .getElementById("cpfConvidado")
+    .value.replace(/\D/g, "");
 
     const senha = document
         .getElementById("senhaCadastro")
@@ -157,7 +191,10 @@ async function criarConta() {
         mostrarErro("erroCadastro", "Informe um telefone válido.");
         return;
     }
-
+if (!validarCPF(cpf)) {
+    mostrarErro("erroCadastro", "Informe um CPF válido.");
+    return;
+}
     if (senha.length < 8) {
         mostrarErro("erroCadastro", "A senha deve ter pelo menos 8 caracteres.");
         return;
@@ -181,7 +218,8 @@ async function criarConta() {
             options: {
                 data: {
                     nome,
-                    telefone
+                    telefone,
+                    cpf
                 },
                 emailRedirectTo: window.location.origin + "/"
             }
