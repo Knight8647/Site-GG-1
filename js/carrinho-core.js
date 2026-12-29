@@ -183,29 +183,34 @@ async function sincronizarCarrinho() {
     return;
   }
 
-  const carrinhoAtualizado = itensAtualizados
-    .map(item => {
-      const giftId = Number(item.gift_id);
-      const presente = buscarPresente(giftId);
+ 
+// Recuperar a seleção mais recente do navegador
+const carrinhoLocalAtual = obterCarrinho();
 
-      if (!presente) return null;
+const carrinhoAtualizado = itensAtualizados
+  .map(item => {
+    const giftId = Number(item.gift_id);
+    const presente = buscarPresente(giftId);
 
-      const itemLocal = carrinhoLocal.find(
-        local => Number(local.giftId) === giftId
-      );
+    if (!presente) return null;
 
-      return {
-        id: item.id,
-        giftId,
-        nome: presente.name,
-        preco: presente.price,
-        imagem: presente.image,
-        selected: itemLocal?.selected ?? true
-      };
-    })
-    .filter(Boolean);
+    const itemLocal = carrinhoLocalAtual.find(
+      local => Number(local.giftId) === giftId
+    );
 
-  salvarCarrinho(carrinhoAtualizado);
+    return {
+      id: item.id,
+      giftId,
+      nome: presente.name,
+      preco: presente.price,
+      imagem: presente.image,
+      selected: itemLocal?.selected ?? true
+    };
+  })
+  .filter(Boolean);
+
+salvarCarrinho(carrinhoAtualizado);
+
 }
 
 // ================================
