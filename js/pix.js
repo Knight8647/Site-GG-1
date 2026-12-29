@@ -1,333 +1,260 @@
+
 import "./carrinho-core.js";
 import { supabase } from "./supabase.js";
-const itensSelecionados = obterItensSelecionados();
-if (!itensSelecionados.length) {
-  window.location.href = "/cart.html";
-  throw new Error("Pix sem itens selecionados");
-}
 
-const PIX_CHAVE = "+5545988423562";
-const PIX_NOME = "GUILHERME AUGUSTO DE OLIV";
-const PIX_CIDADE = "SAO PAULO";
+let itensSelecionados = obterItensSelecionados();
+let pedidoAtual = null;
+let cobrancaGerada = false;
 
 function formatarBRL(valor) {
-  return valor.toLocaleString("pt-BR", {
+  return Number(valor).toLocaleString("pt-BR", {
     style: "currency",
     currency: "BRL"
   });
 }
 
+function obterTotal() {
+  return itensSelecionados.reduce(
+    (total, item) => total + Number(item.preco),
+    0
+  );
+}
 
 function renderCarrinho() {
-  const lista = document.getElementById("listaCarrinho");
-  const totalEl = document.getElementById("totalCarrinho");
-
-
-  if (!lista || !totalEl) return;
-
-const carrinho = obterItensSelecionados();
-  lista.innerHTML = "";
-  let total = 0;
-
-  carrinho.forEach((item, index) => {
-    total += item.preco;
-
-    const div = document.createElement("div");
-    div.className = "item-carrinho";
-
-    div.innerHTML = `
-      <img src="${item.imagem}" alt="${item.nome}" class="img-carrinho">
-
-      <div class="info-carrinho">
-        <p>${item.nome}</p>
-        <strong>${formatarBRL(item.preco)}</strong>
-      </div>
-
-      <button onclick="removerItem(${index})">✕</button>
-    `;
-
-    lista.appendChild(div);
-  });
-
-  totalEl.textContent = formatarBRL(total);
-}
-
-
-function gerarPayloadPix(valor) {
-  const valorFormatado = valor.toFixed(2);
-
-  function campo(id, valor) {
-    return id + String(valor.length).padStart(2, "0") + valor;
-  }
-
-  const payload =
-    campo("00", "01") +
-    campo("26",
-      campo("00", "br.gov.bcb.pix") +
-      campo("01", PIX_CHAVE)
-    ) +
-    campo("52", "0000") +
-    campo("53", "986") +
-    campo("54", valorFormatado) +
-    campo("58", "BR") +
-    campo("59", PIX_NOME.substring(0, 25)) +
-    campo("60", PIX_CIDADE.substring(0, 15)) +
-    campo("62", campo("05", "CASAMENTO"));
-
-  const crc = calcularCRC(payload + "6304");
-  return payload + "6304" + crc;
-}
-function calcularCRC(str) {
-  let crc = 0xFFFF;
-
-  for (let i = 0; i < str.length; i++) {
-    crc ^= str.charCodeAt(i) << 8;
-    for (let j = 0; j < 8; j++) {
-      crc = (crc & 0x8000) ? (crc << 1) ^ 0x1021 : crc << 1;
-    }
-  }
-
-  return (crc & 0xFFFF).toString(16).toUpperCase().padStart(4, "0");
-}
-
-
-window.removerItem = function (index) {
-  const carrinhoCompleto = obterCarrinho();
-  const selecionados = obterItensSelecionados();
-
-  const item = selecionados[index];
-  if (!item) return;
-
-  // desmarca o item no carrinho real
-  carrinhoCompleto.forEach(i => {
-    if (i.id === item.id) {
-      i.selected = false;
-    }
-  });
-
-  salvarCarrinho(carrinhoCompleto);
-
-  renderCarrinho();
-  renderResumoPix();
-};
-
-
-
-
-renderCarrinho();
-// === FINALIZAR COMPRA ===
-function renderResumoPix() {
   const resumo = document.getElementById("resumoPix");
   if (!resumo) return;
 
-  const carrinho = obterItensSelecionados();
-  let total = 0;
-
   resumo.innerHTML = "<h2>Resumo do presente</h2>";
 
-  carrinho.forEach(item => {
-    total += item.preco;
-
+  itensSelecionados.forEach(item => {
     resumo.innerHTML += `
-    <p>
-     <strong>${item.nome}</strong><br>
-    ${formatarBRL(item.preco)}
-
-  </p>
- `;
-
+      <p>
+        <strong>${item.nome}</strong><br>
+        ${formatarBRL(item.preco)}
+      </p>
+    `;
   });
 
   resumo.innerHTML += `
     <hr>
-    <h3>Total: ${formatarBRL(total)}</h3>
-
+    <h3>Total: ${formatarBRL(obterTotal())}</h3>
   `;
-  const btnPix = document.querySelector(".btn-pix.mobile-fixed");
-if (btnPix) {
-  btnPix.textContent = `Já fiz o pagamento • ${formatarBRL(total)}`;
-}
-const payloadPix = gerarPayloadPix(total);
-
-// texto copiável
-document.getElementById("pixKey").innerText = payloadPix;
-
-// QR Code
-const qrContainer = document.getElementById("qrcode");
-qrContainer.innerHTML = "";
-
-if (window.QRCode) {
-  new QRCode(qrContainer, {
-    text: payloadPix,
-    width: 220,
-    height: 220
-  });
-} else {
-  console.error("QRCode lib não carregada");
 }
 
-
+function atualizarStatus(mensagem) {
+  const elemento = document.getElementById("statusPagamento");
+  if (elemento) elemento.textContent = mensagem;
 }
 
-renderResumoPix();
-function confirmarPagamento() {
-  alert("Obrigado pelo presente!");
-  localStorage.removeItem("carrinho");
-  window.location.href = "index.html";
-}
-function copiarPix() {
-  const chave = document.getElementById("pixKey").innerText;
-  const btn = document.querySelector(".btn-copy");
+function atualizarBotao(texto, desabilitado = false) {
+  const botao = document.getElementById("btnGerarPix");
+  if (!botao) return;
 
-  navigator.clipboard.writeText(chave).then(() => {
-    const textoOriginal = btn.innerText;
-    btn.innerText = "Copiado ✓";
-
-    setTimeout(() => {
-      btn.innerText = textoOriginal;
-    }, 2000);
-  });
+  botao.textContent = texto;
+  botao.disabled = desabilitado;
 }
 
-function abrirModal() {
-  document.body.style.overflow = "hidden";
-  document.getElementById("confirmModal").style.display = "flex";
+function exibirQRCode(dados) {
+  const qrContainer = document.getElementById("qrcode");
+  const pixKey = document.getElementById("pixKey");
+  const botaoCopiar = document.querySelector(".btn-copy");
+
+  if (!qrContainer || !pixKey) return;
+
+  qrContainer.innerHTML = "";
+
+  const imagem = document.createElement("img");
+  imagem.src = `data:image/png;base64,${dados.pix_qr_code_base64}`;
+  imagem.alt = "QR Code para pagamento Pix";
+  imagem.style.width = "220px";
+  imagem.style.maxWidth = "100%";
+
+  qrContainer.appendChild(imagem);
+
+  pixKey.textContent = dados.pix_copy_paste;
+
+  if (botaoCopiar) botaoCopiar.disabled = false;
+
+  atualizarBotao("Cobrança Pix gerada", true);
+  atualizarStatus("Aguardando confirmação do pagamento...");
 }
 
-function fecharModal() {
-  document.body.style.overflow = "";
-  document.getElementById("confirmModal").style.display = "none";
-}
+async function gerarCobranca() {
+  if (cobrancaGerada) return;
 
+  const botao = document.getElementById("btnGerarPix");
 
-async function finalizarPagamento() {
+  try {
+    atualizarBotao("Gerando cobrança...", true);
+    atualizarStatus("Conectando ao Asaas...");
 
-const selecionados = itensSelecionados;
-  
-const { data: { user }, error: userError } =
-  await supabase.auth.getUser();
+    const { data: { user }, error: authError } =
+      await supabase.auth.getUser();
 
-if (userError || !user) {
-  alert("Usuário não autenticado. Faça login novamente.");
-  return;
-}
+    if (authError || !user) {
+      throw new Error("Sua sessão expirou. Faça login novamente.");
+    }
 
+    // Cria o pedido no banco apenas uma vez
+    const mensagem =
+      document.getElementById("mensagemNoivos")?.value || "";
 
-  if (!selecionados.length) {
-    alert("Nenhum item selecionado.");
-    return;
-  }
+    const total = obterTotal();
 
-  // =========================
-  // mensagem
-  // =========================
+    const { data: pedido, error: pedidoError } =
+      await supabase
+        .from("pix_orders")
+        .insert({
+          user_id: user.id,
+          total,
+          message: mensagem,
+          status: "pending"
+        })
+        .select()
+        .single();
 
-  const mensagem =
-    document.getElementById("mensagemNoivos")?.value || "";
+    if (pedidoError) throw pedidoError;
 
-  // =========================
-  // total
-  // =========================
+    pedidoAtual = pedido;
 
-  const total = selecionados.reduce(
-    (acc, item) => acc + item.preco,
-    0
-  );
+    const itens = itensSelecionados.map(item => ({
+      order_id: pedido.id,
+      gift_id: item.giftId,
+      price: item.preco
+    }));
 
-  // =========================
-  // cria pedido
-  // =========================
-
-  const { data: pedido, error: pedidoError } =
-    await supabase
-      .from("pix_orders")
-      .insert({
-        user_id: user.id,        
-        total,
-        message: mensagem,
-        status: "pending"
-      })
-      .select()
-      .single();
-
-  if (pedidoError) {
-    console.error(pedidoError);
-    alert("Erro ao criar pedido.");
-    return;
-  }
-
-  // =========================
-  // salva itens do pedido
-  // =========================
-console.log(selecionados);
-  const itens = selecionados.map(item => ({
-    order_id: pedido.id,
-    gift_id: item.giftId,
-    price: item.preco
-  }));
-
-  const { error: itensError } =
-    await supabase
+    const { error: itensError } = await supabase
       .from("pix_order_items")
       .insert(itens);
 
-  if (itensError) {
-    console.error(itensError);
-    alert("Erro ao salvar itens.");
-    return;
-  }
+    if (itensError) throw itensError;
 
-  // =========================
-  // remove do carrinho local
-  // =========================
+    // Chama a Edge Function que cria a cobrança no Asaas
+    const { data, error } = await supabase.functions.invoke(
+      "criar-cobranca-pix",
+      {
+        body: {
+          order_id: pedido.id
+        }
+      }
+    );
 
-  const carrinhoAtual = obterCarrinho();
+    if (error) throw error;
+    if (!data?.success) {
+      throw new Error(data?.error || "Erro ao gerar cobrança.");
+    }
 
-  const restante = carrinhoAtual.filter(item =>
-    !selecionados.some(sel => sel.id === item.id)
-  );
+    cobrancaGerada = true;
 
-  salvarCarrinho(restante);
+    exibirQRCode(data);
 
-  // =========================
-  // remove do carrinho supabase
-  // =========================
+    // Remove os itens selecionados do carrinho
+    const carrinhoAtual = obterCarrinho();
 
-  for (const item of selecionados) {
+    const restante = carrinhoAtual.filter(item =>
+      !itensSelecionados.some(sel => sel.id === item.id)
+    );
 
-    await supabase
+    salvarCarrinho(restante);
+
+    const { error: deleteError } = await supabase
       .from("cart_items")
       .delete()
       .eq("user_id", user.id)
-      .eq("gift_id", item.giftId);
+      .in("gift_id", itensSelecionados.map(item => item.giftId));
 
+    if (deleteError) {
+      console.error("Erro ao sincronizar remoção:", deleteError);
+    }
+
+    // Mantém os dados do pedido para consulta
+    iniciarVerificacaoPagamento();
+
+  } catch (error) {
+    console.error("Erro ao gerar cobrança:", error);
+
+    atualizarStatus(
+      error.message || "Não foi possível gerar a cobrança."
+    );
+
+    atualizarBotao("Tentar novamente");
+
+    if (botao) botao.disabled = false;
   }
-
-  // =========================
-  // finalização
-  // =========================
-
-  fecharModal();
-
-  alert("Pagamento registrado!");
-
-  window.location.href = "index.html";
 }
 
-function obterNomeConvidado() {
-  return localStorage.getItem("nomeConvidado") || "";
+async function iniciarVerificacaoPagamento() {
+  if (!pedidoAtual) return;
+
+  const intervalo = setInterval(async () => {
+    try {
+      const { data, error } = await supabase
+        .from("pix_orders")
+        .select("status")
+        .eq("id", pedidoAtual.id)
+        .single();
+
+      if (error) throw error;
+
+      if (data.status === "paid") {
+        clearInterval(intervalo);
+
+        atualizarStatus("Pagamento confirmado! Obrigado pelo presente.");
+
+        atualizarBotao("Pagamento confirmado", true);
+      }
+    } catch (error) {
+      console.error("Erro ao verificar pagamento:", error);
+    }
+  }, 5000);
 }
-const inputNome = document.getElementById("nomeConvidado");
 
-if (inputNome) {
-  inputNome.value = obterNomeConvidado();
+function copiarPix() {
+  const chave = document.getElementById("pixKey")?.textContent;
 
-  inputNome.addEventListener("input", () => {
-    localStorage.setItem("nomeConvidado", inputNome.value);
+  if (!chave || chave.includes("Aguardando")) return;
+
+  navigator.clipboard.writeText(chave).then(() => {
+    const botao = document.querySelector(".btn-copy");
+
+    if (!botao) return;
+
+    const original = botao.textContent;
+    botao.textContent = "Copiado!";
+
+    setTimeout(() => {
+      botao.textContent = original;
+    }, 2000);
+  }).catch(error => {
+    console.error("Erro ao copiar Pix:", error);
+    alert("Não foi possível copiar o código Pix.");
   });
 }
 
-window.abrirModal = abrirModal;
-window.fecharModal = fecharModal;
-window.finalizarPagamento = finalizarPagamento;
+function removerItem(index) {
+  const item = itensSelecionados[index];
+  if (!item) return;
+
+  const carrinho = obterCarrinho();
+
+  const atualizado = carrinho.map(i => ({
+    ...i,
+    selected: i.id === item.id ? false : i.selected
+  }));
+
+  salvarCarrinho(atualizado);
+
+  itensSelecionados = obterItensSelecionados();
+
+  renderCarrinho();
+}
+
 window.copiarPix = copiarPix;
+window.removerItem = removerItem;
+window.finalizarPagamento = gerarCobranca;
+
+if (!itensSelecionados.length) {
+  window.location.href = "/cart.html";
+} else {
+  renderCarrinho();
+}
