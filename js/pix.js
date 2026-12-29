@@ -202,8 +202,7 @@ function fecharModal() {
 
 async function finalizarPagamento() {
 
-  const selecionados = obterItensSelecionados();
-
+const selecionados = itensSelecionados;
   const convidado =
     JSON.parse(localStorage.getItem("convidado"));
 
